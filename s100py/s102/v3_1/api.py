@@ -73,6 +73,9 @@ BathymetryCoverage Container
     common_point_rule revised from 1 to 2  # low
     data_offset_code = 5  # barycenter
 
+v3.1
+Standardize axis names to lowercase: latitude, longitude, northing and easting. 
+
 """
 
 
@@ -1733,7 +1736,7 @@ class S102File(S100File):
         """
         root = self.root
         self.add_bathy_defaults(root.feature_information, overwrite=overwrite)
-        root.bathymetry_coverage.axis_names = numpy.array(["Longitude", "Latitude"])  # row major order means X/longitude first
+        root.bathymetry_coverage.axis_names = numpy.array(["longitude", "latitude"])  # row major order means X/longitude first
         root.bathymetry_coverage.sequencing_rule_scan_direction = "Longitude, Latitude"
         root.bathymetry_coverage.common_point_rule = 2  # low
         # root.bathymetry_coverage.data_offset_code = 5  # barycenter
@@ -2132,7 +2135,7 @@ class S102File(S100File):
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(int(root.horizontal_crs))
         if srs.IsProjected():
-            axes = ["Easting", "Northing"]  # ["Northing", "Easting"]  # row major instead of
+            axes = ["easting", "northing"]  # ["northing", "easting"]  # row major instead of
             wgs = osr.SpatialReference()
             wgs.ImportFromEPSG(4326)  # 4326 is WGS84 geodetic - and S102 specifies WGS84
             transform = osr.CoordinateTransformation(srs, wgs)
@@ -2140,7 +2143,7 @@ class S102File(S100File):
             south_lat, west_lon = transform.TransformPoint(minx, miny)[:2]
             north_lat, east_lon = transform.TransformPoint(maxx, maxy)[:2]
         else:
-            axes = ["Longitude", "Latitude"]  # ["Latitude", "Longitude"]  # row major instead of
+            axes = ["longitude", "latitude"]  # ["latitude", "longitude"]  # row major instead of
             south_lat, west_lon = miny, minx
             north_lat, east_lon = maxy, maxx
 
