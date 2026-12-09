@@ -1454,6 +1454,7 @@ class S102File(S100File):
         super().write()
         # If there is no quality of bathymetry coverage then we will remove the QualityOfBathymetryCoverage items from the file
         # but not the memory object in case it gets added later by the caller
+
         try:
             self[QUALITY_OF_BATHYMETRY]
             self[QUALITY_OF_BATHYMETRY][QUALITY_OF_BATHYMETRY+".01"]
@@ -2191,12 +2192,8 @@ class S102File(S100File):
             root.issue_time = metadata.get('issueTime', "")  # datetime.date.today().isoformat()
             if not root.issue_time:  # remove optional field if empty
                 del root.issue_time
-        if "metadataFile" in metadata or overwrite:
-            m = metadata.get('metadataFile', None)  # datetime.date.today().isoformat()
-            if m is not None:
-                root.metadata = m
-            else:
-                del root.metadata
+        if "metadataFile" in metadata or overwrite: # Root-level metadata is not permitted (multiplicity = 0).
+            del root.metadata
 
         self.write()
         self.flush()
