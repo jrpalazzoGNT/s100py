@@ -113,10 +113,8 @@ class BATHYMETRIC_UNCERTAINTY_TYPE(Enum):
     Added balticSeaChartDatum2000 = 44
     """
     unknown = 0
-    rawStandardDeviation = 1
     cUBEStandardDeviation = 2
     productUncertainty = 3
-    historicalStandardDeviation = 4
 
 # figure 4.4 in section 4.2.1 of v2.0.0 shows an overview of many of the S102 classes used
 # Annex B in the S102 spec has an example layout (still determining if it matches the docs)
