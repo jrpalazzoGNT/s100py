@@ -945,7 +945,7 @@ class FeatureAttributeRecord(S1xxObject):
     __size_of_features_detected_hdf_name__ = "featuresDetected.sizeOfFeaturesDetected"  #: HDF5 naming
     __feature_size_var_hdf_name__ = "featureSizeVar"  #: HDF5 naming
     __full_seafloor_coverage_achieved_hdf_name__ = "fullSeafloorCoverageAchieved"  #: HDF5 naming
-    __bathy_coverage_hdf_name__ = "bathyCoverage"  #: HDF5 naming
+    __bathy_coverage_hdf_name__ = "bathyCoverageAchieved"  #: HDF5 naming
     __uncertainty_fixed_hdf_name__ = "zoneOfConfidence.horizontalPositionUncertainty.uncertaintyFixed"  #: HDF5 naming
     __uncertainty_variable_factor_hdf_name__ = "zoneOfConfidence.horizontalPositionUncertainty.uncertaintyVariableFactor"  #: HDF5 naming
     __date_start_hdf_name__ = "surveyDateRange.dateStart"  #: HDF5 naming
