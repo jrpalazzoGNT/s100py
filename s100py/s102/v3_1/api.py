@@ -938,7 +938,7 @@ class FeatureAttributeRecord(S1xxObject):
     """ The records that the integer matrix refer to and the actual attribute values for the quality of coverage.
     From section 10.2.7 and table 10.7
     """
-    __id_hdf_name__ = "id"  #: HDF5 naming
+    __id_hdf_name__ = "featureAttributeTableKey"  #: HDF5 naming
     __data_assessment_hdf_name__ = "dataAssessment"  #: HDF5 naming
     __least_depth_of_detected_features_measured_hdf_name__ = "featuresDetected.leastDepthOfDetectedFeaturesMeasured"  #: HDF5 naming
     __significant_features_detected_hdf_name__ = "featuresDetected.significantFeaturesDetected"  #: HDF5 naming
