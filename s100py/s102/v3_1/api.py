@@ -479,7 +479,6 @@ class BathymetryFeatureInstance(FeatureInstanceDCF2, S102_VerticalDatumAttribute
     """ Basic template for HDF5 naming of the attribute.  
     Attribute name will be automatically determined based on the list's index of the data. 
     """
-
     @property
     def __num_grp_type__(self) -> Type[int]:
         return numpy.uint8
@@ -1893,16 +1892,18 @@ class S102File(S100File):
             if depth_grid.shape != quality_grid.shape:
                 raise S102Exception("Depth and Quality grids have different shapes")
 
-        bathy_01.num_points_latitudinal = rows
-        bathy_01.num_points_longitudinal = cols
+        # S-102 3.1.0:
+        # Structural grid points are one greater than the values array dimensions.
+        bathy_01.num_points_latitudinal = rows + 1
+        bathy_01.num_points_longitudinal = cols + 1
         bathy_01.start_sequence = "0,0"
         del bathy_01.num_points_vertical
         del bathy_01.vertical_extent_maximum_z
         del bathy_01.vertical_extent_minimum_z
 
         if quality_grid is not None:
-            quality_01.num_points_latitudinal = rows
-            quality_01.num_points_longitudinal = cols
+            quality_01.num_points_latitudinal = rows + 1
+            quality_01.num_points_longitudinal = cols + 1
             quality_01.start_sequence = "0,0"
             del quality_01.num_points_vertical
             del quality_01.vertical_extent_maximum_z
@@ -2173,15 +2174,19 @@ class S102File(S100File):
             instance.south_bound_latitude = miny
             instance.north_bound_latitude = maxy
 
-            # S102 says this is in the CRS of the data (projected) while S100 says units of Arc Degrees (lat/lon)
-            # We recompute the origin to be the center of the first cell since it may have changed due to negative resolution
-            instance.grid_origin_longitude = minx + abs(res_x) / 2.0  # center of the first cell
-            instance.grid_origin_latitude = miny + abs(res_y) / 2.0  # center of the first cell
+            # S-102 3.1.0:
+            # Grid origin represents the southwesternmost grid point.
+            # Data values are located at cell barycentres.
+            instance.grid_origin_longitude = minx
+            instance.grid_origin_latitude = miny
             instance.grid_spacing_longitudinal = abs(res_x)  # we adjust for negative resolution in the from_arrays
             instance.grid_spacing_latitudinal = abs(res_y)
 
         root.bathymetry_coverage.axis_names = numpy.array(axes)  # row major order means X/longitude first
         root.bathymetry_coverage.sequencing_rule_scan_direction = ", ".join(axes)
+
+        root.bathymetry_coverage.low  = minx
+        root.bathymetry_coverage.high = miny
 
         if "epoch" in metadata or overwrite:
             root.epoch = metadata.get("epoch", "")  # e.g. "G1762"  this is the 2013-10-16 WGS84 used by CRS
@@ -2292,6 +2297,7 @@ class S102File(S100File):
 
 
         ulx, dxx, dxy, uly, dyx, dyy = dataset.GetGeoTransform()
+
         if dxy != 0.0 or dyx != 0.0:
             raise S102Exception("raster is not north up but is rotated, this is not handled at this time")
 
