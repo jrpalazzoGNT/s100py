@@ -2185,9 +2185,6 @@ class S102File(S100File):
         root.bathymetry_coverage.axis_names = numpy.array(axes)  # row major order means X/longitude first
         root.bathymetry_coverage.sequencing_rule_scan_direction = ", ".join(axes)
 
-        root.bathymetry_coverage.low  = minx
-        root.bathymetry_coverage.high = miny
-
         if "epoch" in metadata or overwrite:
             root.epoch = metadata.get("epoch", "")  # e.g. "G1762"  this is the 2013-10-16 WGS84 used by CRS
             if not root.epoch:  # remove optional field if empty
