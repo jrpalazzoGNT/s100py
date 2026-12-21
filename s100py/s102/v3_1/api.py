@@ -1875,12 +1875,6 @@ class S102File(S100File):
         # @todo @fixme fix here -- row/column order?
         rows, cols = depth_grid.shape
 
-        if rows*cols > 15_000_000:
-            raise S102Exception(
-                f"S-102 dataset size violation: {rows} x {cols} = "
-                f"{rows * cols:,} value records. Maximum allowed is 15,000,000."
-            )
-
         if uncert_grid is not None and depth_grid.shape != uncert_grid.shape:
             raise S102Exception("Depth and Uncertainty grids have different shapes")
 
@@ -1910,7 +1904,7 @@ class S102File(S100File):
             del quality_01.vertical_extent_minimum_z
 
         bathy_01.extent_create()
-        bathy_01.extent = numpy.array([[0,0], [rows, cols]], bathy_01.extent_dtype)
+        bathy_01.extent = numpy.array([[0,0], [rows + 1, cols + 1]], bathy_01.extent_dtype)
         # bathy_01.extent.initialize_properties(True, overwrite=overwrite)
         # bathy_01.extent.low.coord_values[0:2] = [0, 0]
         # bathy_01.extent.high.coord_values[0:2] = [rows, cols]
