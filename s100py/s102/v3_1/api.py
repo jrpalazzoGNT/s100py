@@ -2178,6 +2178,9 @@ class S102File(S100File):
 
         root.bathymetry_coverage.axis_names = numpy.array(axes)  # row major order means X/longitude first
         root.bathymetry_coverage.sequencing_rule_scan_direction = ", ".join(axes)
+        
+        root.bathymetry_coverage.low  = minx
+        root.bathymetry_coverage.high = miny
 
         if "epoch" in metadata or overwrite:
             root.epoch = metadata.get("epoch", "")  # e.g. "G1762"  this is the 2013-10-16 WGS84 used by CRS
@@ -2395,63 +2398,65 @@ class S102File(S100File):
     @staticmethod
     def upgrade_in_place(s100_object):
         if s100_object.root.product_specification != PRODUCT_SPECIFICATION:
-            v2_2.S102File.upgrade_in_place(s100_object)
-        if s100_object.root.product_specification == v2_2.PRODUCT_SPECIFICATION:
+            v3_0.S102File.upgrade_in_place(s100_object)
+        if s100_object.root.product_specification == v3_0.PRODUCT_SPECIFICATION:
             # # update product specification
             s100_object.attrs['productSpecification'] = S102File.PRODUCT_SPECIFICATION
-            s100_object.attrs['verticalDatumReference'] = 1
-            s100_object['BathymetryCoverage'].attrs['dataCodingFormat'] = 2  # grid
-            s100_object['BathymetryCoverage'].attrs['commonPointRule'] = 2  # s100.COMMON_POINT_RULE(2)  # low
-            s100_object['BathymetryCoverage'].attrs['dataOffsetCode'] = 5  # barycenter
-            s100_object['BathymetryCoverage'].attrs['interpolationType'] = 1  # nearest neighbor
 
-            res_lat = s100_object['BathymetryCoverage']['BathymetryCoverage.01'].attrs['gridSpacingLatitudinal']
-            res_lon = s100_object['BathymetryCoverage']['BathymetryCoverage.01'].attrs['gridSpacingLongitudinal']
-            bathy01 = s100_object['BathymetryCoverage']['BathymetryCoverage.01']
-            bathy01.attrs['northBoundLatitude'] += res_lat / 2
-            bathy01.attrs['southBoundLatitude'] -= res_lat / 2
-            bathy01.attrs['westBoundLongitude'] -= res_lon / 2
-            bathy01.attrs['eastBoundLongitude'] += res_lon / 2
-            srs = osr.SpatialReference()
-            srs.ImportFromEPSG(int(s100_object.attrs['horizontalCRS']))
-            if srs.IsProjected():
-                wgs = osr.SpatialReference()
-                wgs.ImportFromEPSG(4326)  # 4326 is WGS84 geodetic - and S102 specifies WGS84
-                transform = osr.CoordinateTransformation(srs, wgs)
-                south_lat, west_lon = transform.TransformPoint(bathy01.attrs['westBoundLongitude'], bathy01.attrs['southBoundLatitude'])[:2]
-                north_lat, east_lon = transform.TransformPoint(bathy01.attrs['eastBoundLongitude'], bathy01.attrs['northBoundLatitude'])[:2]
-            else:
-                s100_object.attrs['northBoundLatitude'] = s100_object['BathymetryCoverage']['BathymetryCoverage.01'].attrs['northBoundLatitude']
-                s100_object.attrs['southBoundLatitude'] = s100_object['BathymetryCoverage']['BathymetryCoverage.01'].attrs['southBoundLatitude']
-                s100_object.attrs['westBoundLongitude'] = s100_object['BathymetryCoverage']['BathymetryCoverage.01'].attrs['westBoundLongitude']
-                s100_object.attrs['eastBoundLongitude'] = s100_object['BathymetryCoverage']['BathymetryCoverage.01'].attrs['eastBoundLongitude']
+            for feature_name in ('BathymetryCoverage', 'QualityOfBathymetryCoverage'):
+                feature = s100_object[feature_name]
 
-            s100_object["Group_F"]["BathymetryCoverage"][1][5] = 0
-            s100_object["Group_F"]["BathymetryCoverage"][1][6] = ""
-            s100_object["Group_F"]["BathymetryCoverage"][1][7] = "goSemiInterval"
-            try:
-                del s100_object["QualityOfSurvey"].attrs["timeUncertainty"]
-            except KeyError:
-                pass
-            try:
-                del s100_object["BathymetryCoverage"].attrs["timeUncertainty"]
-            except KeyError:
-                pass
+                axis_names = [
+                    name.decode("utf-8").lower()
+                    for name in feature['axisNames'][...]
+                ]
 
-            try:
-                s100_object.move('QualityOfSurvey', "QualityOfBathymetryCoverage")
-                s100_object["QualityOfBathymetryCoverage"].move('QualityOfSurvey.01', "QualityOfBathymetryCoverage.01")
-                s100_object["Group_F"].move('QualityOfSurvey', "QualityOfBathymetryCoverage")
-                s100_object['QualityOfBathymetryCoverage'].attrs['commonPointRule'] = 2  # s100.COMMON_POINT_RULE(2)  # low
-                s100_object['QualityOfBathymetryCoverage'].attrs['dataOffsetCode'] = 5  # barycenter
-                s100_object['QualityOfBathymetryCoverage'].attrs['interpolationType'] = 1  # nearest neighbor
-            except ValueError:  # QualityOfSurvey doesn't exist
-                pass
-            else:  # QualityOfSurvey exists
-                s100_object["Group_F"]["QualityOfBathymetryCoverage"][0][0] = "iD"  # they changed from id
-                s100_object["Group_F"]["QualityOfBathymetryCoverage"][0][1] = "ID"  # had been blank
-                rename_compound_field(s100_object['QualityOfBathymetryCoverage'], 'featureAttributeTable', 'bathymetricUncertaintyType', 'typeOfBathymetricEstimationUncertainty')
+                feature['axisNames'][...] = axis_names
+                feature.attrs['sequencingRule.scanDirection'] = ", ".join(axis_names)
+            
+            table = s100_object['QualityOfBathymetryCoverage']['featureAttributeTable']
+            data = table[...]
 
+            # 10.2.8 QualityOfBathymetryCoverage featureAttributeTable change id to featureAttributeTableKey
+            # 10.2.8 QualityOfBathymetryCoverage featureAttributeTable change bathyCoverage to bathyCoverageAchieved
+            # 10.2.8 QualityOfBathymetryCoverage featureAttributeTable remove deprecated rawStandardDeviation
+            data.dtype.names = tuple(
+                'featureAttributeTableKey' if n == 'id'
+                else 'bathyCoverageAchieved' if n == 'bathyCoverage'
+                else n
+                for n in data.dtype.names
+            )
+
+            # Remove deprecated fields
+            deprecated = [
+                v3_0.api.BATHYMETRIC_UNCERTAINTY_TYPE.rawStandardDeviation.value,
+                v3_0.api.BATHYMETRIC_UNCERTAINTY_TYPE.historicalStandardDeviation.value
+            ]
+
+            data = data[
+                ~numpy.isin(data['typeOfBathymetricEstimationUncertainty'], deprecated)
+            ]
+
+            # Change reflecting updated Clause 10.2.5 — Feature Instance group and Clause 4.4.1 — Figure 4-5
+            parent = table.parent
+            del parent['featureAttributeTable']
+            parent.create_dataset('featureAttributeTable', data=data)
+
+            bathy_group = s100_object['BathymetryCoverage']['BathymetryCoverage.01']
+            qual_group = s100_object['QualityOfBathymetryCoverage']['QualityOfBathymetryCoverage.01']
+
+            for group in (bathy_group, qual_group):
+                group.attrs['numPointsLatitudinal'] += 1
+                group.attrs['numPointsLongitudinal'] += 1
+
+                minx = group.attrs['westBoundLongitude']
+                miny = group.attrs['southBoundLatitude']
+
+                res_x = abs(group.attrs['gridSpacingLongitudinal'])
+                res_y = abs(group.attrs['gridSpacingLatitudinal'])
+
+                group.attrs['gridOriginLongitude'] -= res_x / 2.0
+                group.attrs['gridOriginLatitude'] -= res_y / 2.0
 
     def to_geotiff(self, output_path: (str, pathlib.Path), creation_options: list=None):
         """ Creates a GeoTIFF file from the S102File object.

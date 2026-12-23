@@ -14,7 +14,8 @@ from s100py.s102 import v2_0
 from s100py.s102 import v2_1
 from s100py.s102 import v2_2
 from s100py.s102 import v3_0
-latest = v3_0
+from s100py.s102 import v3_1
+latest = v3_1
 
 local_path = pathlib.Path(__file__).parent
 
@@ -27,7 +28,7 @@ def remove_file(pth, quiet=True):
         if not quiet:
             logging.warning(f"{pth} not found")
 
-@pytest.fixture(scope="module", params=[v3_0, v2_2, v2_1, v2_0])
+@pytest.fixture(scope="module", params=[v3_1, v3_0, v2_2, v2_1, v2_0])
 def s102(request):
     yield request.param
 
@@ -308,7 +309,9 @@ def test_s102_version_upgrade(bagname):
     f30 = v3_0.api.S102File.upgrade(upgrade_name)
     assert "3.0" in str(f30.root.product_specification)
     f30.close()
-
+    f31 = v3_1.api.S102File.upgrade(upgrade_name)
+    assert "3.1" in str(f31.root.product_specification)
+    f30.close()
 
 # tiffname = r"C:\Data\BlueTopo\RATs\BlueTopo_BC25M26L_20221102.tiff"
 # output_path = r"C:\Data\BlueTopo\RATs\BlueTopo_BC25M26L_20221102.h5"
